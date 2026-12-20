@@ -11,7 +11,12 @@ from local_ai.agent import Agent
 from local_ai.events import Journal
 from local_ai.providers import LocalProvider
 from local_ai.tools import (
-    Create, GitOperation, PathArgs, Replace, Transfer, WorkspaceTools,
+    Create,
+    GitOperation,
+    PathArgs,
+    Replace,
+    Transfer,
+    WorkspaceTools,
 )
 
 

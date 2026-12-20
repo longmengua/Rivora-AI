@@ -48,6 +48,34 @@ public sealed class LegacyImportTests
         finally { root.Delete(recursive: true); }
     }
 
+    [Fact]
+    public void ImportsInvalidWorkspaceAsHistoryWithoutAnActiveAgentThread()
+    {
+        var root = Directory.CreateTempSubdirectory("local-ai-import-scope-");
+        try
+        {
+            var invalid = new[] { "", "relative-workspace", Path.GetPathRoot(root.FullName)!,
+                Path.Combine(root.FullName, "missing-workspace") };
+            foreach (var workspace in invalid)
+            {
+                var file = Path.Combine(root.FullName, "rollout.jsonl");
+                File.WriteAllLines(file,
+                [
+                    JsonSerializer.Serialize(new { type = "session_meta",
+                        payload = new { id = Guid.NewGuid(), cwd = workspace } }),
+                    """{"type":"response_item","payload":{"type":"message","role":"user","content":[{"text":"Preserve history"}]}}"""
+                ]);
+
+                var conversation = Assert.IsType<Conversation>(LegacyConversationImporter.ReadCodexSession(file, "test:model"));
+                Assert.Null(conversation.Workspace);
+                Assert.Null(conversation.ThreadId);
+                Assert.False(conversation.Agent);
+                Assert.Single(conversation.Messages);
+            }
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
     private static void CreateDatabase(string path)
     {
         Assert.Equal(0, sqlite3_open_v2(path, out var database, 2 | 4, IntPtr.Zero));
@@ -66,8 +94,10 @@ public sealed class LegacyImportTests
 
     [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
     private static extern int sqlite3_open_v2([MarshalAs(UnmanagedType.LPUTF8Str)] string path, out IntPtr database, int flags, IntPtr vfs);
+
     [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
     private static extern int sqlite3_exec(IntPtr database, [MarshalAs(UnmanagedType.LPUTF8Str)] string sql, IntPtr callback, IntPtr state, IntPtr error);
+
     [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
     private static extern int sqlite3_close(IntPtr database);
 }

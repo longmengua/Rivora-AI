@@ -78,7 +78,7 @@ internal static class LegacyConversationImporter
             !metadata.RootElement.TryGetProperty("payload", out var session) ||
             !Guid.TryParse(GetString(session, "id"), out var id)) return null;
         string? workspace = GetString(session, "cwd");
-        try { workspace = workspace is null ? null : WorkspaceBoundary.RequireRoot(workspace); }
+        try { workspace = workspace is null ? null : RequireWorkspaceRoot(workspace); }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException) { workspace = null; }
         var conversation = new Conversation(ImportId("codex", id.ToString()), model, workspace, workspace is not null)
         {
@@ -101,6 +101,24 @@ internal static class LegacyConversationImporter
             }
         }
         return conversation.Messages.Count == 0 ? null : conversation;
+    }
+
+    // Validate migrated paths locally; legacy history must not depend on removed Codex code.
+    private static string RequireWorkspaceRoot(string root)
+    {
+        if (!Path.IsPathFullyQualified(root))
+            throw new ArgumentException("Select an absolute workspace directory.", nameof(root));
+
+        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        if (Path.GetPathRoot(path) == path || !Directory.Exists(path))
+            throw new ArgumentException("Select an existing workspace directory, not a drive root.", nameof(root));
+
+        for (string? part = path; part is not null; part = Path.GetDirectoryName(part))
+        {
+            if ((File.GetAttributes(part) & FileAttributes.ReparsePoint) != 0)
+                throw new ArgumentException("Workspace directories must not traverse junctions or symbolic links.", nameof(root));
+        }
+        return path;
     }
 
     private static void AddMessage(List<ChatMessage> messages, string? role, string? content)

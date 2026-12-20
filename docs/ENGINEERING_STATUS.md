@@ -35,3 +35,12 @@
 2. 在真實 Ollama 已安裝模型上重新執行准入；若沒有相容模型，提供原生工具事件及不通過原因，不能放寬門檻或假裝呼叫工具。
 3. 接通現行 Open WebUI 的隨機任務控制器，依 `ACCEPTANCE.md`、`PRODUCT_SPEC.md` 逐項真機驗收；修復 Windows 前景限制，保留焦點安全停止。
 4. 更新本文件作為唯一最新報告，保留測試證據／退出碼，先完成驗收再進入商品化。未通過不得宣稱正式租用可用。
+
+## 2026-12-21｜Beta 0.0.2 CI 修復候選
+
+- 遠端來源基線：`336a13d63475878bf0a82f60b3b7874cbaea27cd`，`master`。
+- [Windows desktop CI #50677537358](https://github.com/longmengua/Rivora-AI/actions/runs/50677537358)：兩個 job 均失敗；主程式格式及 Release build 成功（0 warning / 0 error），Python 鎖定環境還原成功。
+- Python Lint：`tests/unit/test_engineering_repair.py` import 排版 I001；修正排列，不停用 Ruff。
+- .NET 測試編譯：`LegacyConversationImporter.cs:81` CS0103，退役 Codex 類別中原有的 `WorkspaceBoundary` 被移除。將仍需要的工作區根路徑驗證收進遷移類別，繼續拒絕相對路徑、磁碟根目錄、不存在目錄及 reparse points；新增無效工作區保留歷史但不恢復 Agent thread 的測試。不重新引入 Codex。
+- 候選補丁本機驗證：6/6 真實隔離 Git/檔案測試、2/2 ASGI 核准/資源測試、Python compileall、git diff --check 通過。Windows .NET 測試未執行；完整 Ruff/mypy/pytest 依賴未能離線還原。
+- 下一步：提交補丁至 master，等待新 CI 執行；未通過前不宣稱 Windows 測試、遷移、MSI 已成功。保持原先真機、模型准入門檻。
